@@ -1,0 +1,438 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny everything not explicitly matched.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        (request.auth.token.firebase != null && request.auth.token.firebase.sign_in_provider == 'google.com') ||
+        request.auth.token.email == 'sajyasser@gmail.com'
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Pure token check (no DB reads) safe for allow list queries.
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'sajyasser@gmail.com';
+    }
+
+    // Full admin check for single-document operations.
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang.size() >= 1 && lang.size() <= 32 &&
+        lang in ['auto', 'English', 'Arabic', 'French', 'Turkish', 'Indonesian', 'Urdu', 'Bosnian'];
+    }
+
+    function isValidTheme(theme) {
+      return theme is string && theme.size() >= 1 && theme.size() <= 16 &&
+        theme in ['light', 'dark'];
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (called on BOTH create & update)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'preferredLanguage',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLanguage',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024)) &&
+        isValidLanguage(data.preferredLanguage) &&
+        isValidTheme(data.theme) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThread(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'messageCount',
+          'lastPreview',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'messageCount',
+          'lastPreview',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+        data.lastPreview is string && data.lastPreview.size() <= 280 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, userId, threadId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'threadId',
+          'role',
+          'content',
+          'sequence',
+          'feedback',
+          'documents',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'threadId',
+          'role',
+          'content',
+          'sequence',
+          'feedback',
+          'documents',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.threadId) &&
+        data.threadId == threadId &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 16 &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 32000 &&
+        data.sequence is int && data.sequence >= 0 && data.sequence <= 10000 &&
+        data.feedback is string && data.feedback.size() >= 1 && data.feedback.size() <= 16 &&
+        data.feedback in ['none', 'up', 'down'] &&
+        data.documents is list && data.documents.size() <= 15 &&
+        (data.documents.size() == 0 || data.documents[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShare(data, shareId) {
+      return data.keys().hasAll([
+          'shareId',
+          'ownerId',
+          'threadId',
+          'name',
+          'messages',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shareId',
+          'ownerId',
+          'threadId',
+          'name',
+          'messages',
+          'createdAt'
+        ]) &&
+        isValidId(data.shareId) &&
+        data.shareId == shareId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.threadId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.messages is list && data.messages.size() >= 1 && data.messages.size() <= 40 &&
+        data.messages[0] is map &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'threadId',
+          'messageId',
+          'vote',
+          'comment',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'threadId',
+          'messageId',
+          'vote',
+          'comment',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.threadId) &&
+        isValidId(data.messageId) &&
+        data.vote is string && data.vote.size() >= 1 && data.vote.size() <= 8 &&
+        data.vote in ['up', 'down'] &&
+        data.comment is string && data.comment.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 1: /users/{userId} (Private PII — Owner or Admin only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        existing().uid == userId &&
+        incoming().uid == existing().uid &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time && (
+          // Action: Update profile identity from Auth provider
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']) ||
+          // Action: Update Ansari reader preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'theme', 'updatedAt']) ||
+          // Action: Sync full mutable profile & preferences on sign-in
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'preferredLanguage', 'theme', 'updatedAt']) ||
+          // Action: Idempotent sync when client touches immutable keys without mutating their values
+          incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'createdAt', 'displayName', 'email', 'photoURL', 'preferredLanguage', 'theme', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // -----------------------------------------------------------------------
+      // Collection 2: /users/{userId}/threads/{threadId}
+      // -----------------------------------------------------------------------
+      match /threads/{threadId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          (isOwner(userId) || isAdmin()) &&
+          (resource == null || existing().ownerId == userId);
+
+        // No get()/exists() in allow list; evaluate resource.data directly against authenticated uid.
+        allow list: if isSignedIn() &&
+          (isOwner(userId) || isBootstrappedAdmin()) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          isValidThread(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (exists(/databases/$(database)/documents/users/$(userId)) || existsAfter(/databases/$(database)/documents/users/$(userId)));
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          isValidThread(incoming(), userId) &&
+          existing().ownerId == userId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (exists(/databases/$(database)/documents/users/$(userId)) || existsAfter(/databases/$(database)/documents/users/$(userId))) && (
+            // Action: Rename thread
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) ||
+            // Action: Append or regenerate message metadata
+            incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'lastPreview', 'updatedAt']) ||
+            // Action: Auto-title and message metadata sync together
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'messageCount', 'lastPreview', 'updatedAt'])
+          );
+
+        allow delete: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          (isOwner(userId) || isAdmin()) &&
+          existing().ownerId == userId;
+
+        // ---------------------------------------------------------------------
+        // Collection 3: /users/{userId}/threads/{threadId}/messages/{messageId}
+        // ---------------------------------------------------------------------
+        match /messages/{messageId} {
+          allow get: if isSignedIn() &&
+            isValidId(userId) &&
+            isValidId(threadId) &&
+            isValidId(messageId) &&
+            (isOwner(userId) || isAdmin()) &&
+            (resource == null || (
+              existing().ownerId == userId &&
+              existing().threadId == threadId
+            ));
+
+          // No get()/exists() inside allow list; check resource.data directly.
+          allow list: if isSignedIn() &&
+            (isOwner(userId) || isBootstrappedAdmin()) &&
+            resource.data.ownerId == request.auth.uid &&
+            resource.data.threadId == threadId;
+
+          allow create: if isOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(threadId) &&
+            isValidId(messageId) &&
+            isValidMessage(incoming(), userId, threadId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            (exists(/databases/$(database)/documents/users/$(userId)) || existsAfter(/databases/$(database)/documents/users/$(userId))) &&
+            (
+              get(/databases/$(database)/documents/users/$(userId)/threads/$(threadId)).data.ownerId == request.auth.uid ||
+              getAfter(/databases/$(database)/documents/users/$(userId)/threads/$(threadId)).data.ownerId == request.auth.uid
+            );
+
+          allow update: if isOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(threadId) &&
+            isValidId(messageId) &&
+            isValidMessage(incoming(), userId, threadId) &&
+            existing().ownerId == userId &&
+            existing().threadId == threadId &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().threadId == existing().threadId &&
+            incoming().role == existing().role &&
+            incoming().sequence == existing().sequence &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            (
+              get(/databases/$(database)/documents/users/$(userId)/threads/$(threadId)).data.ownerId == request.auth.uid ||
+              getAfter(/databases/$(database)/documents/users/$(userId)/threads/$(threadId)).data.ownerId == request.auth.uid
+            ) && (
+              // Action: Record feedback vote on a message
+              incoming().diff(existing()).affectedKeys().hasOnly(['feedback', 'updatedAt'])
+            );
+
+          allow delete: if isSignedIn() &&
+            isValidId(userId) &&
+            isValidId(threadId) &&
+            isValidId(messageId) &&
+            (isOwner(userId) || isAdmin()) &&
+            existing().ownerId == userId &&
+            existing().threadId == threadId;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 4: /shares/{shareId} (Immutable Public Snapshots by exact ID)
+    // -------------------------------------------------------------------------
+    match /shares/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(shareId) &&
+        isValidShare(incoming(), shareId) &&
+        incoming().createdAt == request.time &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)));
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isValidId(shareId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 5: /feedback/{feedbackId} (Interaction Collection)
+    // -------------------------------------------------------------------------
+    match /feedback/{feedbackId} {
+      allow get: if isSignedIn() &&
+        isValidId(feedbackId) && (
+          (resource == null && (
+            isAdmin() || (
+              feedbackId.size() > request.auth.uid.size() &&
+              feedbackId[0:request.auth.uid.size() + 1] == request.auth.uid + '_'
+            )
+          )) ||
+          (resource != null && (existing().ownerId == request.auth.uid || isAdmin()))
+        );
+
+      allow list: if isSignedIn() &&
+        (resource.data.ownerId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)));
+
+      allow update: if isSignedIn() &&
+        isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().threadId == existing().threadId &&
+        incoming().messageId == existing().messageId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Change feedback vote or comment
+          incoming().diff(existing()).affectedKeys().hasOnly(['vote', 'comment', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(feedbackId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 6: /admins/{adminId} (Server-provisioned Admin Roster)
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && adminId == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

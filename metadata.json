@@ -1,0 +1,8 @@
+{
+  "name": "Remix ١Ansari",
+  "description": "Ask Ansari about the Qur\u0027an and Sunnah. Every answer cites its sources, so you can open the original text and verify.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

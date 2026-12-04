@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter_400Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter_500Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter_600SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter_700Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ansari-bg: #E7E5E4;
+  --ansari-surface: #F5F5F4;
+  --ansari-card: #FAFAF9;
+  --ansari-sheet: #FAFAF9;
+  --ansari-lifted: #E7E5E4;
+  --ansari-lifted-hover: #D6D3D1;
+  --ansari-fg: #292524;
+  --ansari-strong: #1C1917;
+  --ansari-muted-fg: #78716C;
+  --ansari-greeting: #57534E;
+  --ansari-hero-ink: #A8A29E;
+  --ansari-placeholder: #5F5A54;
+  --ansari-border: #D6D3D1;
+  --ansari-accent: #CA8A04;
+  --ansari-accent-soft: rgba(202, 138, 4, 0.14);
+  --ansari-selection: rgba(202, 138, 4, 0.22);
+  --ansari-destructive: #B91C1C;
+  --ansari-input-fill: rgba(28, 25, 23, 0.05);
+  --ansari-input-rim: rgba(28, 25, 23, 0.11);
+  --ansari-panel-wash: rgba(231, 229, 228, 0.82);
+  --ansari-glass-wash: rgba(250, 250, 249, 0.72);
+  --ansari-composer-shadow: 0 10px 40px rgba(28, 25, 23, 0.09), 0 2px 14px rgba(28, 25, 23, 0.05);
+  --ansari-composer-shadow-focus: 0 18px 54px rgba(28, 25, 23, 0.16), 0 3px 10px rgba(28, 25, 23, 0.10);
+  --ansari-grain-opacity: 0.04;
+}
+
+html.dark {
+  --ansari-bg: #13100E;
+  --ansari-surface: #28241F;
+  --ansari-card: #362F2A;
+  --ansari-sheet: #453E37;
+  --ansari-lifted: #514943;
+  --ansari-lifted-hover: #615951;
+  --ansari-fg: #D7D0C9;
+  --ansari-strong: #E8E4DF;
+  --ansari-muted-fg: #B7AFA6;
+  --ansari-greeting: #A1978C;
+  --ansari-hero-ink: #6C6258;
+  --ansari-placeholder: #A1978C;
+  --ansari-border: #453E37;
+  --ansari-accent: #D4A138;
+  --ansari-accent-soft: rgba(212, 161, 56, 0.18);
+  --ansari-selection: rgba(212, 161, 56, 0.24);
+  --ansari-destructive: #EF4444;
+  --ansari-input-fill: rgba(255, 255, 255, 0.06);
+  --ansari-input-rim: rgba(255, 255, 255, 0.12);
+  --ansari-panel-wash: rgba(19, 16, 14, 0.85);
+  --ansari-glass-wash: rgba(54, 47, 42, 0.75);
+  --ansari-composer-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), 0 2px 14px rgba(0, 0, 0, 0.35);
+  --ansari-composer-shadow-focus: 0 18px 54px rgba(0, 0, 0, 0.72), 0 3px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --ansari-grain-opacity: 0.03;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--ansari-bg);
+  color: var(--ansari-fg);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--ansari-selection);
+}
+
+/* Normal, clean everyday typography across both English and Arabic */
+.font-prose,
+.font-arabic,
+.font-ui {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.ansari-paper-grain {
+  background-image: url("/grain.png");
+  background-repeat: repeat;
+  opacity: var(--ansari-grain-opacity);
+}
+
+/* Custom subtle scrollbars matching paper tone */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ansari-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ansari-muted-fg);
+}

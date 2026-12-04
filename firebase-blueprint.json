@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and Ansari preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in Ansari AccountChrome.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address (PII, owner-only).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional avatar photo URL from Google Sign-In.",
+          "maxLength": 1024
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred Ansari response language.",
+          "enum": [
+            "auto",
+            "English",
+            "Arabic",
+            "French",
+            "Turkish",
+            "Indonesian",
+            "Urdu",
+            "Bosnian"
+          ],
+          "maxLength": 32
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferred paper theme.",
+          "enum": ["light", "dark"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "preferredLanguage",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Thread": {
+      "title": "Thread",
+      "description": "An Ansari conversation thread owned by a single verified user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who owns this conversation thread.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display title of the conversation.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages stored in this thread's messages subcollection."
+        },
+        "lastPreview": {
+          "type": "string",
+          "description": "Short excerpt of the latest exchange.",
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the thread was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the thread was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "messageCount",
+        "lastPreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single user question or Ansari cited response inside a thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who owns the parent thread.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "description": "ID of the parent thread.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Author role of the message.",
+          "enum": ["user", "assistant"],
+          "maxLength": 16
+        },
+        "content": {
+          "type": "string",
+          "description": "Markdown prose of the question or cited answer.",
+          "minLength": 1,
+          "maxLength": 32000
+        },
+        "sequence": {
+          "type": "integer",
+          "description": "Monotonic message index within the thread."
+        },
+        "feedback": {
+          "type": "string",
+          "description": "User feedback vote on assistant messages.",
+          "enum": ["none", "up", "down"],
+          "maxLength": 16
+        },
+        "documents": {
+          "type": "array",
+          "description": "Bounded list (max 15) of cited primary Islamic source blocks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "threadId",
+        "role",
+        "content",
+        "sequence",
+        "feedback",
+        "documents",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedConversation": {
+      "title": "SharedConversation",
+      "description": "Immutable read-only snapshot of an Ansari thread shared via a secret link.",
+      "type": "object",
+      "properties": {
+        "shareId": {
+          "type": "string",
+          "description": "Unique share identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who created the share snapshot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "description": "Originating thread ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Title of the shared conversation.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "messages": {
+          "type": "array",
+          "description": "Bounded snapshot (1 to 40) of conversation messages and their citations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the share snapshot was created."
+        }
+      },
+      "required": [
+        "shareId",
+        "ownerId",
+        "threadId",
+        "name",
+        "messages",
+        "createdAt"
+      ]
+    },
+    "MessageFeedback": {
+      "title": "MessageFeedback",
+      "description": "User thumbs-up or thumbs-down feedback recorded for an Ansari answer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user submitting feedback.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "description": "Thread ID associated with the feedback.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "messageId": {
+          "type": "string",
+          "description": "Message ID associated with the feedback.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vote": {
+          "type": "string",
+          "description": "Feedback vote value.",
+          "enum": ["up", "down"],
+          "maxLength": 8
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional short feedback note.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when feedback was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when feedback was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "threadId",
+        "messageId",
+        "vote",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-provisioned administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences document (owner/admin access only)."
+    },
+    "/users/{userId}/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/Thread" },
+      "description": "User-owned Ansari conversation threads."
+    },
+    "/users/{userId}/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages and cited Islamic source blocks within a user's conversation thread."
+    },
+    "/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedConversation" },
+      "description": "Immutable shared conversation snapshots readable by exact shareId."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/MessageFeedback" },
+      "description": "User feedback votes for Ansari assistant responses."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin membership documents managed out-of-band."
+    }
+  }
+}

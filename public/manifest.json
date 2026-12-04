@@ -1,0 +1,71 @@
+{
+  "id": "/",
+  "name": "Remix ١Ansari · Qur'an & Sunnah AI",
+  "short_name": "Ansari",
+  "description": "Ask Ansari about the Qur'an and Sunnah. Every answer cites its sources, so you can open the original text and verify.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#E7E5E4",
+  "theme_color": "#CA8A04",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/assets/aistudio/Screenshot_20261201_231336_Chrome_ac42ebd8.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ansari Islamic AI Search Interface"
+    },
+    {
+      "src": "/assets/aistudio/Screenshot_20261201_231342_Chrome_c222cc13.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ansari Sidebar & Conversations"
+    },
+    {
+      "src": "/assets/aistudio/Screenshot_20261201_231349_Chrome_fbee0bb8.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ansari Dark/Light Paper Theme"
+    },
+    {
+      "src": "/assets/aistudio/Screenshot_20261201_231403_Chrome_bcf3f8cd.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ansari Google Authentication"
+    },
+    {
+      "src": "/assets/aistudio/Screenshot_20261201_231355_Chrome_b4ac19d0.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ansari Quota & Account Controls"
+    }
+  ],
+  "categories": ["education", "books", "utilities", "lifestyle"],
+  "prefer_related_applications": false
+}
